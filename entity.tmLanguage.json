@@ -1,0 +1,72 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Apex Entity",
+  "scopeName": "source.entity",
+  "patterns": [
+    {
+      "include": "#annotations"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#types"
+    }
+  ],
+  "repository": {
+    "annotations": {
+      "patterns": [
+        {
+          "name": "variable.annotation.entity",
+          "match": "@(Entity|Field|Lookup|MasterDetail|Find|SOQL|Update|Upsert|Delete)\\b"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.entity",
+          "match": "\\b(public|private|protected|class|extends|void|return|new)\\b"
+        }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.entity",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.entity",
+          "match": "\\\\."
+        }
+      ]
+    },
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.entity",
+          "match": "//.*"
+        },
+        {
+          "name": "comment.block.entity",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "entity.name.type.entity",
+          "match": "\\b(String|Integer|Double|Decimal|Boolean|Date|DateTime|Id|Long|List|Map|Set)\\b"
+        }
+      ]
+    }
+  }
+}

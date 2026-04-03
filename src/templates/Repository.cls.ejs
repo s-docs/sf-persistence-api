@@ -1,0 +1,134 @@
+/**
+ * @description Repository class for <%- entity.className %>
+ * @author Apex Persistence Framework
+ * @date <%- dateStr %>
+ */
+public class <%- entity.className %>Repository {
+    private String[] allFields = new String[] {
+        'Id', 'Name'<% entity.fields.forEach(field => { -%>,
+        '<%- field.computedApiName %>'<% }); %>
+    };
+
+    private String getQuery(String criteria, Boolean includeRelationships) {
+        String query = 'SELECT ' + String.join(allFields, ',');
+        if (includeRelationships) {
+<% entity.fields.forEach(field => { -%>
+<% if (field.annotation === 'Lookup' || field.annotation === 'MasterDetail') { -%>
+            String relName<%- field.name %> = '<%- field.computedApiName %>'.replace('__c', '__r');
+            query += ', ' + relName<%- field.name %> + '.Id, ' + relName<%- field.name %> + '.Name';
+<% } -%>
+<% }); -%>
+        }
+        query += ' FROM <%- entity.annotations.Entity.name %> WHERE ' + criteria;
+        return query;
+    }
+
+    /**
+     * @description Finds a <%- entity.className %> by its Salesforce Id
+     * @param recordId The Id of the record
+     * @return <%- entity.className %>Entity The found entity or null
+     */
+    public <%- entity.className %>Entity findById(Id recordId) {
+        return findById(recordId, false);
+    }
+
+    /**
+     * @description Finds a <%- entity.className %> by its Salesforce Id
+     * @param recordId The Id of the record
+     * @param includeRelationships Whether to include parent objects
+     * @return <%- entity.className %>Entity The found entity or null
+     */
+    public <%- entity.className %>Entity findById(Id recordId, Boolean includeRelationships) {
+        String query = getQuery('Id = :recordId', includeRelationships);
+        List<<%- entity.annotations.Entity.name %>> results = Database.query(query);
+        return results.isEmpty() ? null : <%- entity.className %>Entity.fromObject(results[0]);
+    }
+<% if (extFieldName) { -%>
+
+    /**
+     * @description Finds a <%- entity.className %> by its External Id
+     * @param externalId The external Id value
+     * @return <%- entity.className %>Entity The found entity or null
+     */
+    public <%- entity.className %>Entity findByExternalId(String externalId) {
+        return findByExternalId(externalId, false);
+    }
+
+    /**
+     * @description Finds a <%- entity.className %> by its External Id
+     * @param externalId The external Id value
+     * @param includeRelationships Whether to include parent objects
+     * @return <%- entity.className %>Entity The found entity or null
+     */
+    public <%- entity.className %>Entity findByExternalId(String externalId, Boolean includeRelationships) {
+        String query = getQuery('<%- extFieldName %> = :externalId', includeRelationships);
+        List<<%- entity.annotations.Entity.name %>> results = Database.query(query);
+        return results.isEmpty() ? null : <%- entity.className %>Entity.fromObject(results[0]);
+    }
+<% } -%>
+<% entity.methods.forEach(method => { -%>
+
+<% if (method.annotation === 'Find') { -%>
+    /**
+     * @description Custom find method: <%- method.name %>
+<% method.parameters.forEach(p => { -%>
+     * @param <%- p.name %> parameter
+<% }); -%>
+     * @return <%- method.returnType === entity.className ? entity.className + 'Entity' : (standardTypes.includes(method.returnType) ? method.returnType : method.returnType + 'Entity') %> representation
+     */
+    public <%- method.returnType === entity.className ? entity.className + 'Entity' : (standardTypes.includes(method.returnType) ? method.returnType : method.returnType + 'Entity') %> <%- method.name %>(<%- method.parameters.map(p => (standardTypes.includes(p.type) ? p.type : p.type + 'Entity') + ' ' + p.name).join(', ') %>) {
+<% if (method.name === 'findByRef' || method.name === 'findByExternalId') { -%>
+        return findByExternalId(<%= method.parameters[0].name %>, <%- method.params.includeRelationships === 'true' %>);
+<% } else { -%>
+        // Dynamic implementation for <%- method.name %>
+        return null;
+<% } -%>
+    }
+<% } else if (method.annotation === 'SOQL') { -%>
+    /**
+     * @description Custom SOQL method: <%- method.name %>
+<% method.parameters.forEach(p => { -%>
+     * @param <%- p.name %> parameter
+<% }); -%>
+     * @return <%- method.returnType === 'List<' + entity.className + '>' ? 'List<' + entity.className + 'Entity>' : method.returnType %> results
+     */
+    public <%- method.returnType === 'List<' + entity.className + '>' ? 'List<' + entity.className + 'Entity>' : method.returnType %> <%- method.name %>(<%- method.parameters.map(p => (standardTypes.includes(p.type) ? p.type : p.type + 'Entity') + ' ' + p.name).join(', ') %>) {
+        String soql = '<%- method.params.value %>';
+        // Logic to execute SOQL and map to entities
+        return null;
+    }
+<% } else if (method.annotation === 'Update' || method.annotation === 'Upsert' || method.annotation === 'Delete') { -%>
+    // Lifecycle method <%- method.name %> handled by base repository
+<% } -%>
+<% }); -%>
+
+    /**
+     * @description Updates the provided entity
+     * @param entity The entity to update
+     */
+    public void update(<%- entity.className %>Entity entity) {
+        if (entity.id == null) {
+            throw new AuraHandledException('ID is required for update');
+        }
+        update entity.toObject();
+    }
+
+    /**
+     * @description Upserts the provided entity
+     * @param entity The entity to upsert
+     */
+    public void upsert(<%- entity.className %>Entity entity) {
+        upsert entity.toObject();
+    }
+
+    /**
+     * @description Deletes the provided entity
+     * @param entity The entity to delete
+     */
+    public void delete(<%- entity.className %>Entity entity) {
+        if (entity.id == null) {
+            throw new AuraHandledException('ID is required for delete');
+        }
+        delete new <%- entity.annotations.Entity.name %>(Id = entity.id);
+    }
+}

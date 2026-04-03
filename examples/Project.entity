@@ -1,0 +1,48 @@
+@Entity(
+    name="Project__c",
+    label="Project",
+    pluralLabel="Projects",
+    description="Represents a project in the system"
+)
+@PageLayout(label="Project Details")
+public class Project {
+
+    @Field(type="Text", length=255, label="Project Name", required="true", description="The primary name of the project", helpText="Enter a unique name for this project")
+    private String name;
+
+    @Field(type="LongTextArea", length=32768, label="Project Description")
+    @LayoutItem(behavior="Edit")
+    private String description;
+
+    @Field(type="Date", label="Start Date", description="When the project is scheduled to begin", helpText="Pick a date from the calendar")
+    @LayoutItem(behavior="Readonly")
+    private Date startDate;
+
+    @Field(type="Text", length=20, label="Project Reference", externalId="true", unique="true", apiName="Legacy_Ref__c")
+    private String externalId;
+
+    @Field(type="Formula", label="Full Name")
+    @Formula("Name & ' - ' & Legacy_Ref__c")
+    private String fullName;
+
+    @Lookup(targetEntity="Account", field="Account__c", relationshipName="Projects", label="Client Account")
+    private Account account;
+
+    @MasterDetail(targetEntity="User", field="Owner__c", relationshipName="OwnedProjects", label="Project Owner")
+    private User owner;
+
+    @Find(includeRelationships="true")
+    Project findByRef(String ref);
+
+    @SOQL(value="SELECT Id, Name FROM Project__c WHERE Status__c = :status")
+    List<Project> findByStatus(String status);
+
+    @Update
+    void update(Project entity);
+
+    @Upsert
+    void upsert(Project entity);
+
+    @Delete
+    void delete(Project entity);
+}

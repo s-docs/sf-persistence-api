@@ -1,0 +1,56 @@
+/**
+ * @description <%- entity.annotations.Entity.description || 'Generated Entity for ' + entity.className %>
+ * @author Apex Persistence Framework
+ * @date <%- dateStr %>
+ */
+public class <%- entity.className %>Entity extends SalesforceEntity {
+<% entity.fields.forEach(field => { -%>
+    <%- field.visibility %> <%- (standardTypes.includes(field.type) || field.type.endsWith('>')) ? field.type : field.type + 'Entity' %> <%- field.name %> { get; set; }
+<% }); -%>
+
+    /**
+     * @description Converts this Entity to a Salesforce SObject
+     * @return <%- entity.annotations.Entity.name %> The SObject representation
+     */
+    public SObject toObject() {
+        <%- entity.annotations.Entity.name %> obj = new <%- entity.annotations.Entity.name %>();
+        obj.Id = this.id;
+        obj.Name = this.name;
+<% entity.fields.forEach(field => { -%>
+<% if (field.annotation === 'Field') { -%>
+        obj.<%- field.computedApiName %> = this.<%- field.name %>;
+<% } else if (field.annotation === 'Lookup' || field.annotation === 'MasterDetail') { -%>
+        if (this.<%- field.name %> != null) {
+            obj.<%- field.computedApiName %> = this.<%- field.name %>.id;
+        }
+<% } -%>
+<% }); -%>
+        return obj;
+    }
+
+    /**
+     * @description Converts a Salesforce SObject to this Entity type
+     * @param obj The SObject to convert
+     * @return <%- entity.className %>Entity The Entity representation
+     */
+    public static <%- entity.className %>Entity fromObject(<%- entity.annotations.Entity.name %> obj) {
+        <%- entity.className %>Entity entity = new <%- entity.className %>Entity();
+        entity.id = obj.Id;
+        entity.name = obj.Name;
+<% entity.fields.forEach(field => { -%>
+<% if (field.annotation === 'Field') { -%>
+        entity.<%- field.name %> = (<%- field.type %>)obj.get('<%- field.computedApiName %>');
+<% } else if (field.annotation === 'Lookup' || field.annotation === 'MasterDetail') { -%>
+        String relName<%- field.name %> = '<%- field.computedApiName %>'.replace('__c', '__r');
+        try {
+            if (obj.getSObject(relName<%- field.name %>) != null) {
+                entity.<%- field.name %> = <%- field.type %>Entity.fromObject((<%- field.params.targetEntity %>)obj.getSObject(relName<%- field.name %>));
+            }
+        } catch (Exception e) {
+            // Relationship not queried
+        }
+<% } -%>
+<% }); -%>
+        return entity;
+    }
+}
